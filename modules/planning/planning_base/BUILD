@@ -747,6 +747,16 @@ apollo_py_binary(
     ],
 )
 
+apollo_cc_test(
+    name = "util_test",
+    size = "small",
+    srcs = ["common/util/util_test.cc"],
+    deps = [
+        ":apollo_planning_planning_base",
+        "@com_google_googletest//:gtest_main",
+    ],
+)
+
 apollo_package()
 
 cpplint()
