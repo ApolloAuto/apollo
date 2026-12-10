@@ -1,3 +1,22 @@
+# Release 11.0 Pro
+
+Apollo 11.0 Pro builds on Apollo 11.0 with upgrades in three directions: ARM platform performance, tool accessibility, and complex-scenario localization.
+
+## Major New Features and Improvements:
+
+## **ARM Platform Upgrade: 50% More Compute Power**
+
+* **Comprehensive environment upgrade**: The ARM edition's base environment is upgraded from JetPack 5.1.4 to **JetPack 6.2.1**, the operating system from Ubuntu 20.04 to **Ubuntu 22.04**, CUDA to **12.6**, and TensorRT to **10.3**.
+* **Software unlocking performance**: Hardware configuration remains unchanged; the base image built on JetPack 6.2 fully unlocks platform performance, delivering **50% more compute power**.
+
+## **Tool Calibration Without Authentication**
+
+* **Removed authentication for calibration tools**: The calibration tool no longer requires application, approval, activation, or vehicle registration. After logging in to the Dreamview+ account, users can directly use the Camera calibration and Lidar calibration features, significantly lowering the usage barrier.
+
+## **Localization Upgrade: Seamless Switching Between Outdoor RTK and Indoor SLAM**
+
+* **slamlocalization upgrade**: For **GNSS-challenged** scenarios, supports **seamless switching between outdoor RTK and indoor SLAM**, meeting the localization needs of campus scenarios, covering **weak GNSS signals, fully indoor, outdoor-to-indoor, and indoor-to-outdoor** conditions.
+
 # Release 11.0
 Apollo 8.0 introduced the concept of package management for user learning scenarios, making it easier and faster for users to deploy and use Apollo. With Apollo 9.0, we enabled users to more easily perform secondary development on top of Apollo through Package Management 2.0, allowing them to easily build their own autonomous driving applications. Apollo 10.0 focused on a comprehensive upgrade for large-scale scenario-based applications. In terms of performance, it optimized the performance and stability of various levels and modules, and provided rich tools to improve optimization efficiency. Apollo 11.0 focuses on the large-scale deployment of functional autonomous vehicles in high-value scenarios, comprehensively upgrading perception, localization, planning, and development toolchains, significantly lowering the hardware and software development threshold, and helping developers efficiently build end-to-end autonomous driving operating systems.
 

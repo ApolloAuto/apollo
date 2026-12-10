@@ -8,6 +8,7 @@ import pathlib
 import subprocess
 import jinja2
 import yaml
+from html import escape as html_escape
 from urllib.parse import quote
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
@@ -600,32 +601,34 @@ class PageItem():
         """html
         """
         indent = '  ' * level
+        title = html_escape(self.title)
+        intro = html_escape(self.intro)
         if self.type == 'apollomodules':
             return '\n'.join([(f'{indent}<tab type="usergroup" visible="yes"'
-                               f' title="{self.title}"'
-                               f' intro="{self.intro}"'
+                               f' title="{title}"'
+                               f' intro="{intro}"'
                                f' url="{self.url}">'),
                               *[page.html(level + 1) for page in self.pages],
                               *generate_treeview_modules_html(level + 1),
                               f'{indent}</tab>'])
         if self.type == 'apollopackages':
             return '\n'.join([(f'{indent}<tab type="usergroup" visible="yes"'
-                               f' title="{self.title}"'
-                               f' intro="{self.intro}"'
+                               f' title="{title}"'
+                               f' intro="{intro}"'
                                f' url="{self.url}">'),
                               *[page.html(level + 1) for page in self.pages],
                               *generate_treeview_packages_html(level + 1),
                               f'{indent}</tab>'])
         if len(self.pages) > 0:
             return '\n'.join([(f'{indent}<tab type="usergroup" visible="yes"'
-                               f' title="{self.title}"'
-                               f' intro="{self.intro}"'
+                               f' title="{title}"'
+                               f' intro="{intro}"'
                                f' url="{self.url}">'),
                               *[page.html(level + 1) for page in self.pages],
                               f'{indent}</tab>'])
         return (f'{indent}<tab type="user" visible="yes"'
-                f' title="{self.title}"'
-                f' intro="{self.intro}"'
+                f' title="{title}"'
+                f' intro="{intro}"'
                 f' url="{self.url}" />')
 
 

@@ -552,7 +552,7 @@ export class Carviz {
             datas,
             'gps',
             () => {
-                this.gps.update(datas.gps, datas.autoDrivingCar);
+                this.gps.update(datas.gps);
             },
             noop,
         );

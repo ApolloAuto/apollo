@@ -38,6 +38,10 @@ message PointCloudPreProcess {
   optional int32 max_num_points = 13;
   optional bool reproduce_result_mode = 14;
   optional bool enable_roi_outside_removal = 15;
+  // Present in the on-device (Jetson) centerpoint configs.
+  optional double downsample_voxel_size_x = 16 [default = 0.09];
+  optional double downsample_voxel_size_y = 17 [default = 0.09];
+  optional double downsample_voxel_size_z = 18 [default = 0.09];
 }
 
 message PointCloudPostProcess {

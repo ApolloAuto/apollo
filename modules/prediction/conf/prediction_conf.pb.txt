@@ -27,6 +27,20 @@ evaluator_model_conf {
   model {
     evaluator_type: SEMANTIC_LSTM_EVALUATOR
     obstacle_type: PEDESTRIAN
+    backend: GPU
+    priority: 100
+    type: "SemanticLstmPedestrianTensorrt"
+  }
+  model {
+    evaluator_type: SEMANTIC_LSTM_EVALUATOR
+    obstacle_type: VEHICLE
+    backend: GPU
+    priority: 100
+    type: "SemanticLstmVehicleTensorrt"
+  }
+  model {
+    evaluator_type: SEMANTIC_LSTM_EVALUATOR
+    obstacle_type: PEDESTRIAN
     backend: CPU
     priority: 10
     type: "SemanticLstmPedestrianCpuTorch"
@@ -54,6 +68,13 @@ evaluator_model_conf {
   }
   model {
     evaluator_type: MULTI_AGENT_EVALUATOR
+    obstacle_type: PEDESTRIAN
+    backend: GPU
+    priority: 100
+    type: "MultiAgentPedestrianTensorrt"
+  }
+  model {
+    evaluator_type: MULTI_AGENT_EVALUATOR
     obstacle_type: VEHICLE
     backend: GPU
     priority: 10
@@ -65,6 +86,13 @@ evaluator_model_conf {
     backend: CPU
     priority: 10
     type: "MultiAgentVehicleCpuTorch"
+  }
+  model {
+    evaluator_type: MULTI_AGENT_EVALUATOR
+    obstacle_type: VEHICLE
+    backend: GPU
+    priority: 100
+    type: "MultiAgentVehicleTensorrt"
   }
 }
 obstacle_conf {

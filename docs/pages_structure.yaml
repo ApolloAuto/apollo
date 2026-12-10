@@ -7,6 +7,8 @@ pages:
   - title: 安装指南
     pages:
       - title: 安装指南
+      - title: 包管理安装方式
+      - title: 源码安装方式
   - title: 应用实践
     pages:
       - title: 开发调试教程
@@ -213,7 +215,6 @@ pages:
       - title: 标定工具
         pages:
           - title: 功能概述
-          - title: 开通标定工具
           - title: 环境配置
           - title: 激光雷达标定
           - title: 相机标定
@@ -265,3 +266,84 @@ pages:
   - title: 附录
     pages:
       - title: 外部接口使用指南
+  - title: 赛事总汇
+    pages:
+      - title: 01_赛事竞赛
+        pages:
+          - title: 2026百度Apollo自动驾驶大赛报名指南
+      - title: 02_安装部署
+        pages:
+          - title: 00_安装总览
+          - title: 01_Apollo_EDU版本Pnc工程安装指南
+          - title: 02_安装VScode开发环境
+          - title: 03_赛事编译缓存
+          - title: 04_赛事场景插件下载指南
+          - title: 05_动力学模型下载
+          - title: 06_aem_profile配置管理
+          - title: 07_aem_start_cpu故障排查
+          - title: 08_电脑重启后怎么进入Apollo
+          - title: 09_赛事压缩包制作
+      - title: 03_规划PnC
+        pages:
+          - title: 00_技术参考索引
+          - title: 01_PnC开发模式说明
+          - title: 02_PnC包管理2.0解读
+          - title: 03_Planning2.0参数配置
+          - title: 04_使用SimControl仿真调试
+          - title: 05_新增TrafficRule插件流程
+          - title: 06_插件机制—新增TrafficRule插件
+          - title: 07_插件机制—新增Scenario插件
+          - title: 08_实践—交汇路口减速慢行插件
+          - title: 09_场景—人行道避让（基础版）
+          - title: 10_场景—人行道避让（完整版）
+          - title: 11_场景—动态避障（人行道+交通灯）
+          - title: 12_场景—交通标志停止线
+          - title: 13_场景—借道绕行解题思路
+          - title: 14_场景—特殊车辆绕行解题思路
+          - title: 15_场景—施工区域减速慢行
+          - title: 16_场景—断头路解题思路
+          - title: 17_场景—自主泊车
+      - title: 04_赛事集锦
+        pages:
+          - title: 00_场景索引
+          - title: 01_场景—左转待转
+          - title: 02_场景—红绿灯路口减速慢行（方法一）
+          - title: 03_场景—红绿灯路口减速慢行（方法二）
+          - title: 04_场景—人行道通行
+          - title: 05_场景—借道绕行
+          - title: 06_场景—障碍物绕行
+          - title: 07_场景—减速带通行
+          - title: 08_场景—交汇路口减速慢行（方法一）
+          - title: 09_场景—交汇路口减速慢行（方法二）
+          - title: 10_场景—慢速车绕行
+      - title: 05_工程框架与工具
+        pages:
+          - title: 工程框架升级之包管理2.0整体解读
+          - title: 工具升级之全新Dreamview+
+          - title: Dreamview功能介绍
+          - title: profile插件问题排查
+      - title: 06_技术培训
+        pages:
+          - title: 备赛课程学习
+          - title: 仿真平台试用权限服务申请
+      - title: 07_FAQ故障排查
+        pages:
+          - title: 安装及编译问题FAQ
+          - title: 安装及编译问题FAQ——编译相关
+          - title: 安装及编译问题FAQ--拉取工程目录
+          - title: 安装及编译问题FAQ--aem 工具、Apollo下载和Apollo启动相关
+          - title: 安装及编译问题FAQ--docker
+          - title: 安装及编译问题FAQ——dreamview相关
+          - title: Apollo查看日志以及输出日志
+          - title: buildtool相关问题FAQ
+          - title: buildtool build -p core 报错指南
+          - title: buildtool map get 地图获取失败
+          - title: Docker无法安装解决方案
+          - title: dreamview地图不加载或场景不跳转
+      - title: 08_硬件传感器
+        pages:
+          - title: 基于Apollo 10.0的线控底盘CAN协议适配
+          - title: Apollo自动驾驶传感器适配
+      - title: 09_地图资源
+        pages:
+          - title: 2026星火自动驾驶大赛场景集和地图获取

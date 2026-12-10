@@ -19,7 +19,7 @@
 #include <NvInferVersion.h>
 
 #ifdef NV_TENSORRT_MAJOR
-    #if NV_TENSORRT_MAJOR == 8
+    #if NV_TENSORRT_MAJOR >= 8
     #include "modules/perception/common/inference/tensorrt/rt_legacy.h"
     #endif
 #endif
@@ -28,7 +28,11 @@
 #include <string>
 #include <vector>
 
-#include "NvCaffeParser.h"
+#if !(defined(NV_TENSORRT_MAJOR) && NV_TENSORRT_MAJOR >= 9)
+    // TensorRT 9+ removed the (unused here) Caffe/Uff parser headers.
+    #include "NvCaffeParser.h"
+#endif
+
 #include "NvInfer.h"
 #if GPU_PLATFORM == NVIDIA
   #include <cudnn.h>

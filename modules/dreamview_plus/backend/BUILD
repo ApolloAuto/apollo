@@ -29,6 +29,16 @@ apollo_cc_test(
 apollo_cc_library(
     name = "apollo_dreamview_plus_backend",
     copts = DREAMVIEW_COPTS + copts_if_teleop(),
+    # @opencv//:imgcodecs below points at the Apollo 3rd-opencv package (4.4),
+    # so the headers used at compile time are 4.4. However buildtool emits
+    # -L/usr/local/lib -L/usr/lib ahead of every 3rd-* directory, which makes
+    # the linker pick the system OpenCV (4.8). Mixing 4.4 headers with a 4.8
+    # runtime corrupts cv::Mat/cv::Size layout and crashes DreamView inside
+    # cv::resize with "Assertion failed) inv_scale_x > 0". Put the 4.4
+    # library directory first so the SONAME matches the headers.
+    linkopts = [
+        "-L/opt/apollo/neo/lib/3rd-opencv",
+    ],
     srcs = [
         "dreamview.cc",
         "hmi/hmi.cc",

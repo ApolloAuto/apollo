@@ -59,30 +59,6 @@ action 涵盖了 buildtool 的所有功能，如 build 负责编译， install �
 - deploy - 部署由 `release` 打包而成所包
 - map - 查看和下载公开的地图
 
-### login
-
-login 用于企业用户需要安装非 apollo-core 仓库的软件包时的登陆鉴权
-
-```shell
-buildtool login username password
-```
-
-如果账号密码不匹配，buildtool会输出以下错误信息：
-
-```shell
-[apollo@in-dev-docker:~/tmp]$ buildtool login **** ****
-[buildtool] 2023-10-25 14:42:48 INFO Reconfigure apollo enviroment setup
-[buildtool] 2023-10-25 14:42:48 ERROR Encounter ErrCode.NetworkIoError
-[buildtool] 2023-10-25 14:42:48 ERROR hint: login failed, status: 401
-```
-
-如果一切正常，buildtool会输出以下信息：
-
-```shell
-[apollo@in-dev-docker:~/tmp]$ buildtool login **** *******
-[buildtool] 2023-10-24 12:12:26 INFO Reconfigure apollo enviroment setup
-```
-
 ### config
 
 config 用于给 buildtool 配置用户级别的设置，用户配置会覆盖默认配置

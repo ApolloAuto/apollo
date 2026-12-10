@@ -6,7 +6,7 @@ In recent years, vision-only + BEV based object detection and occupancy predicti
 
 ![vision-detection-intro-2.png](./vision-detection-intro-2.png)
 
-Apollo 11.0 upgrades the vision-only model Apollo-vision-Net with the following features:
+Apollo 11.0 Pro upgrades the vision-only model Apollo-vision-Net with the following features:
 
 1. 【 Advanced 】Introduces the mainstream perception paradigm of vision BEV object detection + OCC occupancy network into the Apollo open-source framework, enhancing OCC visualization on the web:
     * No need to run outside the local container environment. Connect to the server via SSH, and as long as the network is accessible, you can directly view OCC results through the web interface.

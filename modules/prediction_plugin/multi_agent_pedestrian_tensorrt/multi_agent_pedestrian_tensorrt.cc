@@ -16,8 +16,11 @@
 
 #include "modules/prediction_plugin/multi_agent_pedestrian_tensorrt/multi_agent_pedestrian_tensorrt.h"
 
+#include <cstring>
 #include <fstream>
 #include <cxxabi.h>
+
+#include <NvInferVersion.h>
 #include <cuda_runtime_api.h>
 
 #include "cyber/common/file.h"
@@ -25,6 +28,38 @@
 
 namespace apollo {
 namespace prediction {
+
+namespace {
+
+#if NV_TENSORRT_MAJOR >= 10
+// Local adaptation: TensorRT 10 removed the implicit binding array and the
+// getNbBindings()/getBindingIndex() query API, which these plugins (written
+// against TensorRT 8) rely on. Resolve the same information through the I/O
+// tensor name list, keeping "binding index" == buffers_ index.
+int TrtNbBindings(const nvinfer1::ICudaEngine* engine) {
+    return engine->getNbIOTensors();
+}
+
+int TrtBindingIndex(const nvinfer1::ICudaEngine* engine, const char* name) {
+    const int nb = engine->getNbIOTensors();
+    for (int i = 0; i < nb; ++i) {
+        if (std::strcmp(engine->getIOTensorName(i), name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+#else
+int TrtNbBindings(const nvinfer1::ICudaEngine* engine) {
+    return engine->getNbBindings();
+}
+
+int TrtBindingIndex(const nvinfer1::ICudaEngine* engine, const char* name) {
+    return engine->getBindingIndex(name);
+}
+#endif
+
+}  // namespace
 
 bool MultiAgentPedestrianTensorrt::LoadModel() {
     std::ifstream engine_file(model_path_, std::ios::binary);
@@ -54,26 +89,26 @@ bool MultiAgentPedestrianTensorrt::LoadModel() {
         return false;
     }
     // check model input output
-    ACHECK(engine_->getNbBindings() == 9);
+    ACHECK(TrtNbBindings(engine_) == 9);
 
     input_multi_obstacle_pos_index_ =
-        engine_->getBindingIndex(INPUT_MULTI_OBSTACLE_POS_NAME);
+        TrtBindingIndex(engine_, INPUT_MULTI_OBSTACLE_POS_NAME);
     input_multi_obstacle_pos_step_index_ =
-        engine_->getBindingIndex(INPUT_MULTI_OBSTACLE_POS_STEP_NAME);
+        TrtBindingIndex(engine_, INPUT_MULTI_OBSTACLE_POS_STEP_NAME);
     input_vector_data_index_ =
-        engine_->getBindingIndex(INPUT_VECTOR_DATA_NAME);
+        TrtBindingIndex(engine_, INPUT_VECTOR_DATA_NAME);
     input_bool_vector_mask_index_ =
-        engine_->getBindingIndex(INPUT_BOOL_VECTOR_MASK_NAME);
+        TrtBindingIndex(engine_, INPUT_BOOL_VECTOR_MASK_NAME);
     input_bool_polyline_mask_index_ =
-        engine_->getBindingIndex(INPUT_BOOL_POLYLINE_MASK_NAME);
+        TrtBindingIndex(engine_, INPUT_BOOL_POLYLINE_MASK_NAME);
     input_rand_mask_index_ =
-        engine_->getBindingIndex(INPUT_RAND_MASK_NAME);
+        TrtBindingIndex(engine_, INPUT_RAND_MASK_NAME);
     input_polyline_id_index_ =
-        engine_->getBindingIndex(INPUT_POLYLINE_ID_NAME);
+        TrtBindingIndex(engine_, INPUT_POLYLINE_ID_NAME);
     input_obs_position_index_ =
-        engine_->getBindingIndex(INPUT_OBS_POSITION_NAME);
+        TrtBindingIndex(engine_, INPUT_OBS_POSITION_NAME);
     output_index_ =
-        engine_->getBindingIndex(OUTPUT_NAME);
+        TrtBindingIndex(engine_, OUTPUT_NAME);
 
     buffers_ = std::vector<void*>{nullptr, nullptr, nullptr, nullptr,
                                 nullptr, nullptr, nullptr, nullptr, nullptr};
@@ -166,9 +201,20 @@ bool MultiAgentPedestrianTensorrt::Inference(
             1 * max_agent_num * 3 * sizeof(float),
             cudaMemcpyHostToDevice,
             stream_);
+#if NV_TENSORRT_MAJOR >= 10
+    // TensorRT 10: bind every I/O tensor name to its device buffer, then
+    // enqueue through enqueueV3 (implicit binding arrays are gone).
+    for (int i = 0; i < engine_->getNbIOTensors(); ++i) {
+        context_->setTensorAddress(engine_->getIOTensorName(i), buffers_[i]);
+    }
+    if (!context_->enqueueV3(stream_)) {
+        return false;
+    }
+#else
     if (!context_->enqueueV2(buffers_.data(), stream_, nullptr)) {
         return false;
     }
+#endif
     cudaMemcpyAsync(
             (*output_buffer)[0], buffers_[output_index_],
             1 * max_agent_num * 30 * 2 * sizeof(float),

@@ -18,8 +18,10 @@
 
 #include <cxxabi.h>
 
+#include <cstring>
 #include <fstream>
 
+#include <NvInferVersion.h>
 #include <cuda_runtime_api.h>
 
 #include "modules/prediction/proto/prediction_conf.pb.h"
@@ -28,6 +30,38 @@
 
 namespace apollo {
 namespace prediction {
+
+namespace {
+
+#if NV_TENSORRT_MAJOR >= 10
+// Local adaptation: TensorRT 10 removed the implicit binding array and the
+// getNbBindings()/getBindingIndex() query API, which these plugins (written
+// against TensorRT 8) rely on. Resolve the same information through the I/O
+// tensor name list, keeping "binding index" == buffers_ index.
+int TrtNbBindings(const nvinfer1::ICudaEngine* engine) {
+    return engine->getNbIOTensors();
+}
+
+int TrtBindingIndex(const nvinfer1::ICudaEngine* engine, const char* name) {
+    const int nb = engine->getNbIOTensors();
+    for (int i = 0; i < nb; ++i) {
+        if (std::strcmp(engine->getIOTensorName(i), name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+#else
+int TrtNbBindings(const nvinfer1::ICudaEngine* engine) {
+    return engine->getNbBindings();
+}
+
+int TrtBindingIndex(const nvinfer1::ICudaEngine* engine, const char* name) {
+    return engine->getBindingIndex(name);
+}
+#endif
+
+}  // namespace
 
 bool SemanticLstmVehicleTensorrt::LoadModel() {
     std::ifstream engine_file(model_path_, std::ios::binary);
@@ -57,12 +91,12 @@ bool SemanticLstmVehicleTensorrt::LoadModel() {
         return false;
     }
     // check model input output
-    ACHECK(engine_->getNbBindings() == 4);
+    ACHECK(TrtNbBindings(engine_) == 4);
 
-    input_image_index_ = engine_->getBindingIndex(INPUT_IMAGE_NAME);
-    input_obstacle_pos_index_ = engine_->getBindingIndex(INPUT_OBSTACLE_POS_NAME);
-    input_obstacle_pos_step_index_ = engine_->getBindingIndex(INPUT_OBSTACLE_POS_STEP_NAME);
-    output_index_ = engine_->getBindingIndex(OUTPUT_NAME);
+    input_image_index_ = TrtBindingIndex(engine_, INPUT_IMAGE_NAME);
+    input_obstacle_pos_index_ = TrtBindingIndex(engine_, INPUT_OBSTACLE_POS_NAME);
+    input_obstacle_pos_step_index_ = TrtBindingIndex(engine_, INPUT_OBSTACLE_POS_STEP_NAME);
+    output_index_ = TrtBindingIndex(engine_, OUTPUT_NAME);
 
     buffers_ = std::vector<void*>{nullptr, nullptr, nullptr, nullptr};
 
@@ -110,9 +144,20 @@ bool SemanticLstmVehicleTensorrt::Inference(
             1 * 20 * 2 * sizeof(float),
             cudaMemcpyHostToDevice,
             stream_);
+#if NV_TENSORRT_MAJOR >= 10
+    // TensorRT 10: bind every I/O tensor name to its device buffer, then
+    // enqueue through enqueueV3 (implicit binding arrays are gone).
+    for (int i = 0; i < engine_->getNbIOTensors(); ++i) {
+        context_->setTensorAddress(engine_->getIOTensorName(i), buffers_[i]);
+    }
+    if (!context_->enqueueV3(stream_)) {
+        return false;
+    }
+#else
     if (!context_->enqueueV2(buffers_.data(), stream_, nullptr)) {
         return false;
     }
+#endif
     cudaMemcpyAsync(
             (*output_buffer)[0], buffers_[output_index_], 1 * 30 * 2 * sizeof(float), cudaMemcpyDeviceToHost, stream_);
     cudaStreamSynchronize(stream_);

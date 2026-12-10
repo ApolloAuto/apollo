@@ -14,6 +14,8 @@
  * limitations under the License.
  *****************************************************************************/
 
+#include "cyber/time/time.h"
+
 #include "modules/drivers/lidar/velodyne/parser/velodyne_parser.h"
 
 namespace apollo {
@@ -31,6 +33,18 @@ void Velodyne16Parser::GeneratePointcloud(
     std::shared_ptr<PointCloud> out_msg) {
   // allocate a point cloud with same time and frame ID as raw data
   out_msg->mutable_header()->set_frame_id(scan_msg->header().frame_id());
+  // NOTE: header.timestamp_sec must be set, otherwise Dreamview's
+  // PointCloudUpdater::UpdatePointCloud() treats every cloud as outdated
+  // (|last_localization_time_ - last_point_cloud_time_| > 0.1) and drops it,
+  // so nothing shows up in the UI. Use the scan's stamp so the cloud keeps the
+  // same time base as the driver, falling back to wall clock if unset.
+  if (scan_msg->header().timestamp_sec() > 0.0) {
+    out_msg->mutable_header()->set_timestamp_sec(
+        scan_msg->header().timestamp_sec());
+  } else {
+    out_msg->mutable_header()->set_timestamp_sec(
+        cyber::Time().Now().ToSecond());
+  }
   out_msg->set_height(1);
   out_msg->mutable_header()->set_sequence_num(
       scan_msg->header().sequence_num());

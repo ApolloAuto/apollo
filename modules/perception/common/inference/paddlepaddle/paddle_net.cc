@@ -42,7 +42,12 @@ bool PaddleNet::Init(const std::map<std::string, std::vector<int>>& shapes) {
     config.EnableUseGpu(MemoryPoolInitSizeMb, gpu_id_);
   }
 
-  if (FLAGS_use_trt) {
+  // The bundled Paddle Inference library was built against TensorRT 8.x,
+  // which is ABI-incompatible with the TensorRT 10.x runtime installed on
+  // this platform ("The TRT network should be initialized first" crash).
+  // Hard-disable the TensorRT sub-graph; Paddle runs its own GPU kernels.
+  static const bool kUsePaddleTrt = false;
+  if (FLAGS_use_trt && kUsePaddleTrt) {
     paddle::AnalysisConfig::Precision precision;
     if (FLAGS_trt_precision == 0) {
       precision = paddle_infer::PrecisionType::kFloat32;

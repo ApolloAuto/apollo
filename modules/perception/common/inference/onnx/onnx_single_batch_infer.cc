@@ -16,6 +16,7 @@
 #ifdef NV_TENSORRT_MAJOR
 #if NV_TENSORRT_MAJOR == 8
 #include "modules/perception/common/inference/tensorrt/rt_legacy.h"
+#include <cstring>
 #endif
 #endif
 
@@ -169,9 +170,8 @@ bool SingleBatchInference::OnnxToTRTModel(const std::string& model_file) {
   }
   // create the builder
   nvinfer1::IBuilder* builder = nvinfer1::createInferBuilder(onnx_gLogger);
-  nvinfer1::INetworkDefinition* network = builder->createNetworkV2(
-      1U << static_cast<int>(
-          nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH));
+  nvinfer1::INetworkDefinition* network =
+      builder->createNetworkV2(0U);  // explicit batch is the only mode in TRT 10
 
   // parse onnx model
   nvonnxparser::IParser* parser =
@@ -181,17 +181,35 @@ bool SingleBatchInference::OnnxToTRTModel(const std::string& model_file) {
   parser->parseFromFile(onnx_filename, verbosity);
 
   // Build the engine
-  builder->setMaxBatchSize(kBatchSize);
   nvinfer1::IBuilderConfig* config = builder->createBuilderConfig();
   bool use_fp16 = builder->platformHasFastFp16();
   if (use_fp16) {
     config->setFlag(nvinfer1::BuilderFlag::kFP16);
   }
+#if NV_TENSORRT_MAJOR >= 10
+  config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1 << 30);
+#else
   config->setMaxWorkspaceSize(1 << 30);
+#endif
 
   auto trt_cache_path = model_file + ".trt.engine";
 
   if (!LoadCache(trt_cache_path)) {
+#if NV_TENSORRT_MAJOR >= 10
+    nvinfer1::IHostMemory* _plan =
+        builder->buildSerializedNetwork(*network, *config);
+    {
+      std::ofstream f(trt_cache_path, std::ios::binary);
+      f.write(reinterpret_cast<char*>(_plan->data()), _plan->size());
+      AERROR << "Saving serialized model file to " << trt_cache_path;
+    }
+    initLibNvInferPlugins(&onnx_gLogger, "");
+    nvinfer1::IRuntime* _rt = nvinfer1::createInferRuntime(onnx_gLogger);
+    engine_ = _rt->deserializeCudaEngine(
+        static_cast<const void*>(_plan->data()), _plan->size());
+    delete _rt;
+    delete _plan;
+#else
     engine_ = builder->buildEngineWithConfig(*network, *config);
 
     if (engine_->serialize()) {
@@ -203,6 +221,7 @@ bool SingleBatchInference::OnnxToTRTModel(const std::string& model_file) {
       serialized_model->destroy();
       AERROR << "Saving serialized model file to " << trt_cache_path;
     }
+#endif
   } else {
     AINFO << "Loading TensorRT engine from serialized model file...";
     std::ifstream planFile(trt_cache_path);
@@ -219,9 +238,18 @@ bool SingleBatchInference::OnnxToTRTModel(const std::string& model_file) {
     std::string plan = planBuffer.str();
     nvinfer1::IRuntime* runtime = nvinfer1::createInferRuntime(onnx_gLogger);
 
+#if NV_TENSORRT_MAJOR >= 10
+    engine_ = runtime->deserializeCudaEngine(
+        static_cast<const void*>(plan.data()), plan.size());
+#else
     engine_ = runtime->deserializeCudaEngine(
         static_cast<const void*>(plan.data()), plan.size(), nullptr);
+#endif
+#if NV_TENSORRT_MAJOR >= 10
+    delete runtime;
+#else
     runtime->destroy();
+#endif
   }
   return true;
 #elif GPU_PLATFORM == AMD
@@ -247,7 +275,16 @@ void SingleBatchInference::Infer() {
   for (auto name : input_names_) {
     auto blob = get_blob(name);
     if (blob != nullptr) {
+#if NV_TENSORRT_MAJOR >= 10
+      int32_t index = -1;
+      for (int i = 0; i < engine_->getNbIOTensors(); ++i) {
+        if (std::strcmp(engine_->getIOTensorName(i), name.c_str()) == 0) {
+          index = i; break;
+        }
+      }
+#else
       int32_t index = engine_->getBindingIndex(name.c_str());
+#endif
       buffers_[index] = const_cast<float*>(blob->gpu_data());
     }
   }
@@ -260,14 +297,34 @@ void SingleBatchInference::Infer() {
   for (auto name : output_names_) {
     auto blob = get_blob(name);
     if (blob != nullptr) {
+#if NV_TENSORRT_MAJOR >= 10
+      int32_t index = -1;
+      for (int i = 0; i < engine_->getNbIOTensors(); ++i) {
+        if (std::strcmp(engine_->getIOTensorName(i), name.c_str()) == 0) {
+          index = i; break;
+        }
+      }
+#else
       int32_t index = engine_->getBindingIndex(name.c_str());
+#endif
       buffers_[index] = blob->mutable_gpu_data();
     }
   }
 
   {
     std::lock_guard<std::mutex> lock(mutex_);
+#if NV_TENSORRT_MAJOR >= 10
+    int _idx = 0;
+    for (auto name : input_names_) {
+      context_->setTensorAddress(name.c_str(), buffers_[_idx++]);
+    }
+    for (auto name : output_names_) {
+      context_->setTensorAddress(name.c_str(), buffers_[_idx++]);
+    }
+    context_->enqueueV3(stream_);
+#else
     context_->enqueue(max_batch_size_, &buffers_[0], stream_, nullptr);
+#endif
   }
 
   for (auto name : output_names_) {
