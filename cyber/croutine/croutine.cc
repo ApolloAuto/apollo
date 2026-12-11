@@ -68,6 +68,10 @@ CRoutine::CRoutine(const std::function<void()> &func) : func_(func) {
 
 CRoutine::~CRoutine() { context_ = nullptr; }
 
+CRoutine *CRoutine::GetCurrentRoutine() { return current_routine_; }
+
+char **CRoutine::GetMainStack() { return &main_stack_; }
+
 RoutineState CRoutine::Resume() {
   if (cyber_unlikely(force_stop_)) {
     state_ = RoutineState::FINISHED;

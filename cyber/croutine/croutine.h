@@ -132,9 +132,8 @@ inline void CRoutine::Yield() {
   SwapContext(GetCurrentRoutine()->GetStack(), GetMainStack());
 }
 
-inline CRoutine *CRoutine::GetCurrentRoutine() { return current_routine_; }
-
-inline char **CRoutine::GetMainStack() { return &main_stack_; }
+static CRoutine *GetCurrentRoutine();
+static char **GetMainStack();
 
 inline RoutineContext *CRoutine::GetContext() { return context_.get(); }
 
