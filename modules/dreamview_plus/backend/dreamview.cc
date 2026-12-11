@@ -95,6 +95,10 @@ Status Dreamview::Init() {
   camera_ws_.reset(new WebSocketHandler("Camera"));
   plugin_ws_.reset(new WebSocketHandler("Plugin"));
   hmi_ws_.reset(new WebSocketHandler("HMI"));
+  // socket_manager_ws_ is dereferenced by addWebSocketHandler("/socketmanager",
+  // ...) below; it used to be declared but never created, so that call passed a
+  // null reference. Create it here alongside the other handlers.
+  socket_manager_ws_.reset(new WebSocketHandler("SocketManager"));
   sim_world_ws_.reset(new WebSocketHandler("SimWorld"));
   obstacle_ws_.reset(new WebSocketHandler("Obstacle"));
   // auto registered when dreamview start to publish specified channels info
