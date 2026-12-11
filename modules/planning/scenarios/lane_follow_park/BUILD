@@ -41,6 +41,6 @@ apollo_plugin(
     ],
 )
 
-apollo_package(enable_source=False)
+apollo_package()
 
 cpplint()

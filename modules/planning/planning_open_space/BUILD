@@ -229,6 +229,6 @@ apollo_cc_binary(
     ],
 )
 
-apollo_package(enable_source=False)
+apollo_package()
 
 cpplint()
