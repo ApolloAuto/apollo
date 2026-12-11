@@ -1,0 +1,11 @@
+module_config {
+    module_library : "modules/drivers/lidar/lslidar/liblslidar_component.so"
+
+    components {
+        class_name : "LslidarComponent"
+        config {
+            name : "lidar16_back_config"
+            config_file_path : "/apollo/modules/drivers/lidar/conf/lidar16_back_conf.pb.txt"
+        }
+    }
+}
