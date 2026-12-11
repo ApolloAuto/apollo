@@ -1,6 +1,6 @@
 ## Notice
 
-Apollo 11.0 uses Docker containers for deployment, supporting Ubuntu 18.04, 20.04, 22.04 on x86_64 architecture, or Ubuntu 20.04 on aarch64 architecture.
+Apollo 11.0 Pro uses Docker containers for deployment, supporting Ubuntu 18.04, 20.04, 22.04 on x86_64 architecture, or Ubuntu 22.04 (JetPack 6.2.1) on aarch64 architecture. The ARM base image is built on JetPack 6.2 with CUDA 12.6 and TensorRT 10.3, delivering 50% more compute power than the previous JetPack 5.1.4.
 
 ## Step 1: Install Basic Software
 
@@ -42,7 +42,7 @@ Some Apollo modules require GPU support for compilation and running (e.g., perce
 
 **You can refer to the official method to install the driver [Official Driver](https://www.nvidia.cn/drivers/unix/linux-amd64-display-archive/).**
 
-Starting from Apollo 11.0, the minimum CUDA version requirement is `11.8`, so it is recommended to use driver version `520.61.05` or higher. For compatibility information between CUDA version and driver version, refer to [Nvidia Official Documentation](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html).
+Starting from Apollo 11.0 Pro, the minimum CUDA version requirement is `11.8`, so it is recommended to use driver version `520.61.05` or higher. For compatibility information between CUDA version and driver version, refer to [Nvidia Official Documentation](https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html).
 
 Due to rapid hardware updates from Nvidia, incompatibility between graphics drivers and CUDA versions may occur. Below is our tested compatible chain:
 
@@ -139,7 +139,7 @@ sudo chmod a+r /etc/apt/keyrings/apolloauto.gpg
 
 # Set up source and update
 echo \
-    "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/apolloauto.gpg] https://apollo-pkg-beta.cdn.bcebos.com/apollo/core"\
+    "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/apolloauto.gpg] https://apollo-pkg-beta.cdn.bcebos.com/apollo/$( [ "$(dpkg --print-architecture)" = arm64 ] && [ "$(. /etc/os-release && echo "$VERSION_CODENAME")" = jammy ] && echo apollo-core-jammy-arm-11pro || echo core )"\
     $(. /etc/os-release && echo "$VERSION_CODENAME") "main" | \
     sudo tee /etc/apt/sources.list.d/apolloauto.list
 sudo apt-get update
@@ -173,7 +173,7 @@ Apollo currently provides 3 example projects. You can choose one based on your n
 
 > You can also use the full-source Apollo project [apollo](https://github.com/ApolloAuto/apollo)
 
-> Tip: Starting from Apollo 10.0, source code mode and package mode use the same compilation tools. We recommend you uniformly use the following commands for compilation and running. Scripts like dev_start.sh, dev_into.sh, apollo.sh in source code mode are no longer recommended.
+> Note: Apollo 11.0 Pro is recommended to be installed using the package management method. If you need to install from [source](./源码安装方式.md), the scripts dev_start.sh, dev_into.sh, apollo.sh, etc. in source mode can still be used.
 
 ### 2. Clone the Project
 

@@ -1,5 +1,8 @@
 ![](docs/02_Quick%20Start/demo_guide/images/Apollo_logo.png)
 
+[![Build Status](http://180.76.142.62:8111/app/rest/builds/buildType:Apollo_Build/statusIcon)](http://180.76.142.62:8111/viewType.html?buildTypeId=Apollo_Build&guest=1)
+[![Simulation Status](https://azure.apollo.auto/dailybuildstatus.svg)](https://azure.apollo.auto/daily-build/public)
+
 ```
 
 We choose to go to the moon in this decade and do the other things,
@@ -170,6 +173,12 @@ In Apollo 8.0, the concept of package management tailored for user learning scen
 [**Apollo 11.0:**]()
 
 Apollo 8.0 introduced the concept of package management for user learning scenarios, making it easier and faster for users to deploy and use Apollo. In Apollo 9.0, we further improved package management with version 2.0, enabling users to more easily develop on top of Apollo and build their own autonomous driving applications. Apollo 10.0 focused on a comprehensive upgrade for large-scale scenario-based applications. In terms of performance, it optimized the performance and stability of various layers and modules, and provided rich tools to improve optimization efficiency. Apollo 11.0 focuses on the large-scale deployment of **functional autonomous vehicles** in high-value scenarios, comprehensively upgrading perception, localization, planning, and development toolchains, significantly lowering the hardware and software development threshold, and helping developers efficiently build end-to-end autonomous driving operating systems.See [Release Notes](./RELEASE.md) for more details.
+![](docs/02_Quick%20Start/demo_guide/images/Apollo_11_0.png)
+
+[**Apollo 11.0 Pro:**]()
+
+Apollo 11.0 Pro builds on Apollo 11.0 with upgrades in three directions: the ARM edition is upgraded to JetPack 6.2.1 with 50% more compute power; calibration tools no longer require authentication, so users can log in to Dreamview+ and use them directly; and slamlocalization supports seamless switching between outdoor RTK and indoor SLAM for GNSS-challenged campus scenarios (weak GNSS signals, fully indoor, outdoor-to-indoor, and indoor-to-outdoor). See [Release Notes](./RELEASE.md) for more details.
+
 ![](docs/02_Quick%20Start/demo_guide/images/Apollo_11_0.png)
 
 ## Architecture
