@@ -23,39 +23,39 @@ class DimsNCHW : public Dims4 {
  public:
     DimsNCHW() : Dims4() {}
     DimsNCHW(
-      int32_t batch_size, int32_t channels,
-      int32_t height, int32_t width)
+      int64_t batch_size, int64_t channels,
+      int64_t height, int64_t width)
         : Dims4(batch_size, channels, height, width) {}
 
-    int32_t& n() {
+    int64_t& n() {
       return d[0];
     }
 
-    int32_t n() const {
+    int64_t n() const {
       return d[0];
     }
 
-    int32_t& c() {
+    int64_t& c() {
       return d[1];
     }
 
-    int32_t c() const {
+    int64_t c() const {
       return d[1];
     }
 
-    int32_t& h() {
+    int64_t& h() {
       return d[2];
     }
 
-    int32_t h() const {
+    int64_t h() const {
       return d[2];
     }
 
-    int32_t& w() {
+    int64_t& w() {
       return d[3];
     }
 
-    int32_t w() const {
+    int64_t w() const {
       return d[3];
     }
 };
@@ -63,30 +63,30 @@ class DimsNCHW : public Dims4 {
 class DimsCHW : public Dims3 {
  public:
     DimsCHW() : Dims3() {}
-    DimsCHW(int32_t channels, int32_t height, int32_t width)
+    DimsCHW(int64_t channels, int64_t height, int64_t width)
       : Dims3(channels, height, width) {}
 
-    int32_t& c() {
+    int64_t& c() {
       return d[0];
     }
 
-    int32_t c() const {
+    int64_t c() const {
       return d[0];
     }
 
-    int32_t& h() {
+    int64_t& h() {
       return d[1];
     }
 
-    int32_t h() const {
+    int64_t h() const {
       return d[1];
     }
 
-    int32_t& w() {
+    int64_t& w() {
       return d[2];
     }
 
-    int32_t w() const {
+    int64_t w() const {
       return d[2];
     }
 };

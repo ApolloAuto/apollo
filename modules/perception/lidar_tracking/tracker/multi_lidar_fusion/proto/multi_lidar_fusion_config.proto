@@ -20,6 +20,7 @@ message MlfDistanceConfig {
   repeated MlfDistanceWeight background_weights = 2;
   optional float euclidean_distance_threshold = 3 [default = 2.0];
   optional float out_gate_match_cost = 4 [default = 5.0];
+  optional float blind_cone_match_cost = 5 [default = 0.8];
 }
 
 message MlfTrackObjectMatcherConfig {

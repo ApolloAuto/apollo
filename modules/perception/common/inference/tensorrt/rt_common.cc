@@ -20,7 +20,7 @@
 #include <utility>
 
 #ifdef NV_TENSORRT_MAJOR
-    #if NV_TENSORRT_MAJOR == 8
+    #if NV_TENSORRT_MAJOR >= 8
     #include "modules/perception/common/inference/tensorrt/rt_legacy.h"
     #endif
 #endif

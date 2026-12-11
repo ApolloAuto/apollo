@@ -1,0 +1,3 @@
+<library path="modules/perception/lidar_detection_filter/object_filter_bank/outside_roi_filter/liboutside_roi_filter.so">
+    <class type="apollo::perception::lidar::OutsideRoiFilter" base_class="apollo::perception::lidar::BaseObjectFilter"></class>
+</library>

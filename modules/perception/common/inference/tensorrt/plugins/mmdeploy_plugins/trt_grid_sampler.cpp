@@ -133,15 +133,27 @@ int TRTGridSampler::enqueue(const nvinfer1::PluginTensorDesc *inputDesc,
   auto data_type = inputDesc[0].type;
 
   switch (data_type) {
-    case nvinfer1::DataType::kFLOAT:
+    case nvinfer1::DataType::kFLOAT: {
+      int _out_dims[8] = {0};
+      int _in_dims[8] = {0};
+      int _grid_dims[8] = {0};
+      for (int i = 0; i < output_dims.nbDims && i < 8; ++i) {
+        _out_dims[i] = static_cast<int>(output_dims.d[i]);
+      }
+      for (int i = 0; i < input_dims.nbDims && i < 8; ++i) {
+        _in_dims[i] = static_cast<int>(input_dims.d[i]);
+      }
+      for (int i = 0; i < grid_dims.nbDims && i < 8; ++i) {
+        _grid_dims[i] = static_cast<int>(grid_dims.d[i]);
+      }
       grid_sample<float>(reinterpret_cast<float*>(outputs[0]),
                          reinterpret_cast<const float*>(inputs[0]),
                          reinterpret_cast<const float*>(inputs[1]),
-                         &(output_dims.d[0]),
-                         &(input_dims.d[0]), &(grid_dims.d[0]),
+                         _out_dims, _in_dims, _grid_dims,
                          input_dims.nbDims, interp_mode,
                          padding_mode, mAlignCorners, stream);
       break;
+    }
     default:
       return 1;
       break;

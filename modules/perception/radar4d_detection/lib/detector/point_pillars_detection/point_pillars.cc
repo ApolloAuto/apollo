@@ -495,12 +495,17 @@ void PointPillars::OnnxToTRTModel(
   int verbosity = static_cast<int>(nvinfer1::ILogger::Severity::kWARNING);
 
   // create the builder
+  nvinfer1::IBuilder* builder = nvinfer1::createInferBuilder(g_logger_);
+#if NV_TENSORRT_MAJOR >= 10
+  // kEXPLICIT_BATCH became the default (and the flag was removed) in TRT 10.
+  nvinfer1::INetworkDefinition* network = builder->createNetworkV2(0U);
+#else
   const auto explicit_batch =
       static_cast<uint32_t>(kBatchSize) << static_cast<uint32_t>(
           nvinfer1::NetworkDefinitionCreationFlag::kEXPLICIT_BATCH);
-  nvinfer1::IBuilder* builder = nvinfer1::createInferBuilder(g_logger_);
   nvinfer1::INetworkDefinition* network =
       builder->createNetworkV2(explicit_batch);
+#endif
 
   // parse onnx model
   auto parser = nvonnxparser::createParser(*network, g_logger_);
@@ -511,17 +516,40 @@ void PointPillars::OnnxToTRTModel(
   }
 
   // Build the engine
-  builder->setMaxBatchSize(kBatchSize);
   nvinfer1::IBuilderConfig* config = builder->createBuilderConfig();
+#if NV_TENSORRT_MAJOR >= 10
+  // Implicit batch mode APIs were removed in TRT 10.
+  config->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE, 1 << 30);
+#else
+  builder->setMaxBatchSize(kBatchSize);
   config->setMaxWorkspaceSize(1 << 30);
+#endif
+#if NV_TENSORRT_MAJOR >= 10
+  nvinfer1::IHostMemory* _plan =
+      builder->buildSerializedNetwork(*network, *config);
+  nvinfer1::IRuntime* _rt = nvinfer1::createInferRuntime(g_logger_);
+  nvinfer1::ICudaEngine* engine = _rt->deserializeCudaEngine(
+      static_cast<const void*>(_plan->data()), _plan->size());
+  delete _rt;
+  delete _plan;
+#else
   nvinfer1::ICudaEngine* engine =
       builder->buildEngineWithConfig(*network, *config);
+#endif
 
   *engine_ptr = engine;
+#if NV_TENSORRT_MAJOR >= 10
+  // destroy() methods were removed in TRT 10.
+  delete parser;
+  delete network;
+  delete config;
+  delete builder;
+#else
   parser->destroy();
   network->destroy();
   config->destroy();
   builder->destroy();
+#endif
 }
 
 void PointPillars::PreprocessCPU(const float* in_points_array,

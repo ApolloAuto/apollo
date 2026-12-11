@@ -14,6 +14,7 @@
  * limitations under the License.
  *****************************************************************************/
 #include <NvInferPlugin.h>
+#include <cstring>
 #include <NvInferRuntimeCommon.h>
 #include <NvInferVersion.h>
 
@@ -104,7 +105,7 @@ void RTNet::addConvLayer(const LayerParameter &layer_param,
 
   auto wt = loadLayerWeights(conv.weight_filler().value(), size);
   nvinfer1::Weights bias_weight{nvinfer1::DataType::kFLOAT, nullptr, 0};
-  convLayer = net->addConvolution(
+  convLayer = net->addConvolutionNd(
       *inputs[0], static_cast<int>((conv.num_output())),
       nvinfer1::DimsHW{param.kernel_h, param.kernel_w}, wt, bias_weight);
   if ((*weight_map)[layer_param.name().c_str()].size() > 0) {
@@ -120,11 +121,11 @@ void RTNet::addConvLayer(const LayerParameter &layer_param,
   lw[1] = convLayer->getBiasWeights();
   (*weight_map)[layer_param.name().c_str()] = lw;
 
-  convLayer->setStride(nvinfer1::DimsHW{param.stride_h, param.stride_w});
-  convLayer->setPadding(nvinfer1::DimsHW{param.padding_h, param.padding_w});
+  convLayer->setStrideNd(nvinfer1::DimsHW{param.stride_h, param.stride_w});
+  convLayer->setPaddingNd(nvinfer1::DimsHW{param.padding_h, param.padding_w});
   convLayer->setNbGroups(conv.group());
   convLayer->setName(layer_param.name().c_str());
-  convLayer->setDilation(nvinfer1::DimsHW{param.dilation, param.dilation});
+  convLayer->setDilationNd(nvinfer1::DimsHW{param.dilation, param.dilation});
   ConstructMap(layer_param, convLayer, tensor_map, tensor_modify_map);
 
 #if LOAD_DEBUG
@@ -154,20 +155,20 @@ void RTNet::addDeconvLayer(const LayerParameter &layer_param,
   nvinfer1::IDeconvolutionLayer *deconvLayer = nullptr;
   if ((*weight_map)[layer_param.name().c_str()].size() == 2) {
     deconvLayer =
-        net->addDeconvolution(*inputs[0], conv.num_output(),
+        net->addDeconvolutionNd(*inputs[0], conv.num_output(),
                               nvinfer1::DimsHW{param.kernel_h, param.kernel_w},
                               (*weight_map)[layer_param.name().c_str()][0],
                               (*weight_map)[layer_param.name().c_str()][1]);
   } else {
     nvinfer1::Weights bias_weight{nvinfer1::DataType::kFLOAT, nullptr, 0};
-    deconvLayer = net->addDeconvolution(
+    deconvLayer = net->addDeconvolutionNd(
         *inputs[0], conv.num_output(),
         nvinfer1::DimsHW{param.kernel_h, param.kernel_w},
         (*weight_map)[layer_param.name().c_str()][0], bias_weight);
   }
-  deconvLayer->setStride(nvinfer1::DimsHW{param.stride_h, param.stride_w});
-  deconvLayer->setPadding(nvinfer1::DimsHW{param.padding_h, param.padding_w});
-  deconvLayer->setPaddingMode(nvinfer1::PaddingMode::kCAFFE_ROUND_DOWN);
+  deconvLayer->setStrideNd(nvinfer1::DimsHW{param.stride_h, param.stride_w});
+  deconvLayer->setPaddingNd(nvinfer1::DimsHW{param.padding_h, param.padding_w});
+  deconvLayer->setPaddingMode(nvinfer1::PaddingMode::kEXPLICIT_ROUND_DOWN);
   deconvLayer->setNbGroups(conv.group());
 
   deconvLayer->setName(layer_param.name().c_str());
@@ -193,7 +194,7 @@ void RTNet::addActiveLayer(const LayerParameter &layer_param,
     relu_plugin.reset(
         new ReLUPlugin(layer_param.relu_param(), inputs[0]->getDimensions()));
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
     nvinfer1::IPluginLayer *ReLU_Layer =
         net->addPlugin(inputs, nbInputs, *relu_plugin);
 #else
@@ -256,26 +257,26 @@ void RTNet::addPoolingLayer(const LayerParameter &layer_param,
       (pool.pool() == PoolingParameter_PoolMethod_MAX)
           ? nvinfer1::PoolingType::kMAX
           : nvinfer1::PoolingType::kAVERAGE;
-  nvinfer1::PaddingMode padding_mode = nvinfer1::PaddingMode::kCAFFE_ROUND_UP;
+  nvinfer1::PaddingMode padding_mode = nvinfer1::PaddingMode::kEXPLICIT_ROUND_UP;
   if (pool.has_round_mode()) {
     switch (static_cast<int>(pool.round_mode())) {
       case 0:
-        padding_mode = nvinfer1::PaddingMode::kCAFFE_ROUND_UP;
+        padding_mode = nvinfer1::PaddingMode::kEXPLICIT_ROUND_UP;
         break;
       case 1:
-        padding_mode = nvinfer1::PaddingMode::kCAFFE_ROUND_DOWN;
+        padding_mode = nvinfer1::PaddingMode::kEXPLICIT_ROUND_DOWN;
         break;
       default:
-        padding_mode = nvinfer1::PaddingMode::kCAFFE_ROUND_UP;
+        padding_mode = nvinfer1::PaddingMode::kEXPLICIT_ROUND_UP;
     }
   }
   ACHECK(modify_pool_param(&pool));
-  nvinfer1::IPoolingLayer *poolLayer = net->addPooling(
+  nvinfer1::IPoolingLayer *poolLayer = net->addPoolingNd(
       *inputs[0], pool_type,
       {static_cast<int>(pool.kernel_h()), static_cast<int>(pool.kernel_w())});
-  poolLayer->setStride(nvinfer1::DimsHW{static_cast<int>(pool.stride_h()),
+  poolLayer->setStrideNd(nvinfer1::DimsHW{static_cast<int>(pool.stride_h()),
                                         static_cast<int>(pool.stride_w())});
-  poolLayer->setPadding(nvinfer1::DimsHW{static_cast<int>(pool.pad_h()),
+  poolLayer->setPaddingNd(nvinfer1::DimsHW{static_cast<int>(pool.pad_h()),
                                          static_cast<int>(pool.pad_w())});
   poolLayer->setPaddingMode(padding_mode);
   // unlike other frameworks, caffe use inclusive counting for padded averaging
@@ -290,7 +291,7 @@ void RTNet::addSliceLayer(const LayerParameter &layer_param,
                           TensorMap *tensor_map,
                           TensorModifyMap *tensor_modify_map) {
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   CHECK_GT(layer_param.slice_param().axis(), 0);
   std::shared_ptr<SLICEPlugin> slice_plugin;
   slice_plugin.reset(
@@ -350,11 +351,58 @@ void RTNet::addInnerproductLayer(const LayerParameter &layer_param,
   if ((*weight_map)[layer_param.name().c_str()].size() == 2) {
     bias = (*weight_map)[layer_param.name().c_str()][1];
   }
+#if NV_TENSORRT_MAJOR >= 10
+  // IFullyConnectedLayer was removed in TRT 10.
+  // Rebuild y = W*x + b: flatten x -> constant(W) -> matmul(kTRANSPOSE) -> bias.
+  nvinfer1::Weights fc_w = (*weight_map)[layer_param.name().c_str()][0];
+  nvinfer1::Dims fc_in_dims = inputs[0]->getDimensions();
+  int64_t fc_cin = 1;
+  for (int i = 0; i < fc_in_dims.nbDims; ++i) {
+    fc_cin *= fc_in_dims.d[i];
+  }
+  nvinfer1::ITensor *fc_x = inputs[0];
+  if (fc_in_dims.nbDims != 1) {
+    auto *shuffle = net->addShuffle(*inputs[0]);
+    shuffle->setReshapeDimensions(
+        nvinfer1::Dims2(1, static_cast<int>(fc_cin)));
+    shuffle->setZeroIsPlaceholder(false);
+    shuffle->setName((layer_param.name() + "/flatten").c_str());
+    fc_x = shuffle->getOutput(0);
+  }
+  auto *fc_w_layer = net->addConstant(
+      nvinfer1::Dims2{static_cast<int>(fc.num_output()),
+                      static_cast<int>(fc_cin)},
+      fc_w);
+  CHECK_NOTNULL(fc_w_layer);
+  fc_w_layer->setName((layer_param.name() + "/weights").c_str());
+
+  auto *fc_mm = net->addMatrixMultiply(
+      *fc_x, nvinfer1::MatrixOperation::kNONE,
+      *fc_w_layer->getOutput(0), nvinfer1::MatrixOperation::kTRANSPOSE);
+  CHECK_NOTNULL(fc_mm);
+  fc_mm->setName((layer_param.name() + "/matmul").c_str());
+
+  if (bias.count > 0) {
+    auto *fc_b_layer = net->addConstant(
+        nvinfer1::Dims2{1, static_cast<int>(fc.num_output())}, bias);
+    CHECK_NOTNULL(fc_b_layer);
+    fc_b_layer->setName((layer_param.name() + "/bias").c_str());
+    auto *fc_add = net->addElementWise(
+        *fc_mm->getOutput(0), *fc_b_layer->getOutput(0),
+        nvinfer1::ElementWiseOperation::kSUM);
+    CHECK_NOTNULL(fc_add);
+    fc_add->setName((layer_param.name() + "/bias_add").c_str());
+    ConstructMap(layer_param, fc_add, tensor_map, tensor_modify_map);
+  } else {
+    ConstructMap(layer_param, fc_mm, tensor_map, tensor_modify_map);
+  }
+#else
   nvinfer1::IFullyConnectedLayer *fcLayer = net->addFullyConnected(
       *inputs[0], fc.num_output(), (*weight_map)[layer_param.name().c_str()][0],
       bias);
   fcLayer->setName(layer_param.name().c_str());
   ConstructMap(layer_param, fcLayer, tensor_map, tensor_modify_map);
+#endif
 }
 
 void RTNet::addScaleLayer(const LayerParameter &layer_param,
@@ -411,7 +459,7 @@ void RTNet::addSoftmaxLayer(const LayerParameter &layer_param,
                             TensorModifyMap *tensor_modify_map) {
   if (layer_param.has_softmax_param()) {
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
     std::shared_ptr<SoftmaxPlugin> softmax_plugin;
     softmax_plugin.reset(new SoftmaxPlugin(layer_param.softmax_param(),
                                            inputs[0]->getDimensions()));
@@ -483,7 +531,7 @@ void RTNet::addArgmaxLayer(const LayerParameter &layer_param,
                                         inputs[0]->getDimensions()));
   argmax_plugins_.push_back(argmax_plugin);
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   nvinfer1::IPluginLayer *argmaxLayer =
       net->addPlugin(inputs, nbInputs, *argmax_plugin);
 #else
@@ -543,7 +591,7 @@ void RTNet::addPaddingLayer(const LayerParameter &layer_param,
   nvinfer1::DimsHW post_dims(layer_param.padding_param().pad_b(),
                              layer_param.padding_param().pad_r());
   nvinfer1::IPaddingLayer *padding_layer =
-      net->addPadding(*inputs[0], pre_dims, post_dims);
+      net->addPaddingNd(*inputs[0], pre_dims, post_dims);
   padding_layer->setName(layer_param.name().c_str());
   ConstructMap(layer_param, padding_layer, tensor_map, tensor_modify_map);
 }
@@ -563,7 +611,7 @@ void RTNet::addDFMBPSROIAlignLayer(const LayerParameter &layer_param,
       layer_param.dfmb_psroi_pooling_param(), input_dims, nbInputs));
   dfmb_psroi_align_plugins_.push_back(dfmb_psroi_align_plugin);
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   nvinfer1::IPluginLayer *dfmb_psroi_align_layer =
       net->addPlugin(inputs, nbInputs, *dfmb_psroi_align_plugin);
 #else
@@ -592,7 +640,7 @@ void RTNet::addRCNNProposalLayer(const LayerParameter &layer_param,
       input_dims));
   rcnn_proposal_plugins_.push_back(rcnn_proposal_plugin);
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   nvinfer1::IPluginLayer *rcnn_proposal_layer =
       net->addPlugin(inputs, nbInputs, *rcnn_proposal_plugin);
 #else
@@ -621,7 +669,7 @@ void RTNet::addRPNProposalSSDLayer(const LayerParameter &layer_param,
       input_dims));
   rpn_proposal_ssd_plugins_.push_back(rpn_proposal_ssd_plugin);
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   nvinfer1::IPluginLayer *rpn_proposal_ssd_layer =
       net->addPlugin(inputs, nbInputs, *rpn_proposal_ssd_plugin);
 #else
@@ -816,6 +864,18 @@ bool RTNet::shape(const std::string &name, std::vector<int> *res) {
     AINFO << "can't get the shape of " << name;
     return false;
   }
+#if NV_TENSORRT_MAJOR >= 10
+  nvinfer1::Dims dims = engine->getTensorShape(tensor_modify_map_[name].c_str());
+  if (dims.nbDims < 3) {
+    return false;
+  }
+  res->resize(4);
+  (*res)[0] = max_batch_size_;
+  (*res)[1] = dims.d[dims.nbDims - 3];
+  (*res)[2] = dims.d[dims.nbDims - 2];
+  (*res)[3] = dims.d[dims.nbDims - 1];
+  return true;
+#else
   int bindingIndex = engine->getBindingIndex(tensor_modify_map_[name].c_str());
   if (bindingIndex > static_cast<int>(buffers_.size())) {
     return false;
@@ -828,19 +888,38 @@ bool RTNet::shape(const std::string &name, std::vector<int> *res) {
   (*res)[2] = dims.h();
   (*res)[3] = dims.w();
   return true;
+#endif
 }
 void RTNet::init_blob(std::vector<std::string> *names) {
   auto engine = &(context_->getEngine());
 
   for (auto name : *names) {
+#if NV_TENSORRT_MAJOR >= 10
+    const char *tensor_name = tensor_modify_map_[name].c_str();
+    int bindingIndex = -1;
+    for (int i = 0; i < engine->getNbIOTensors(); ++i) {
+      if (std::strcmp(engine->getIOTensorName(i), tensor_name) == 0) {
+        bindingIndex = i;
+        break;
+      }
+    }
+#else
     int bindingIndex =
         engine->getBindingIndex(tensor_modify_map_[name].c_str());
+#endif
     CHECK_LT(static_cast<size_t>(bindingIndex), buffers_.size());
     CHECK_GE(bindingIndex, 0);
 
+#if NV_TENSORRT_MAJOR >= 10
+    nvinfer1::Dims dims = engine->getTensorShape(tensor_name);
+    CHECK_GE(dims.nbDims, 3);
+    int count = dims.d[dims.nbDims - 3] * dims.d[dims.nbDims - 2] *
+                dims.d[dims.nbDims - 1] * max_batch_size_;
+#else
     nvinfer1::DimsCHW dims = static_cast<nvinfer1::DimsCHW &&>(
         engine->getBindingDimensions(bindingIndex));
     int count = dims.c() * dims.h() * dims.w() * max_batch_size_;
+#endif
     cudaMalloc(&buffers_[bindingIndex], count * sizeof(float));
 
     std::vector<int> shape;
@@ -882,7 +961,7 @@ bool RTNet::Init(const std::map<std::string, std::vector<int>> &shapes) {
   bool int8_mode = checkInt8(prop.name, calibrator_);
 
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
   network_ = builder_->createNetwork();
 
   parse_with_api(shapes);
@@ -899,8 +978,13 @@ bool RTNet::Init(const std::map<std::string, std::vector<int>> &shapes) {
   network_ = builder_->createNetworkV2(0U);
   parse_with_api(shapes);
   builder_config_ = builder_->createBuilderConfig();
+#if NV_TENSORRT_MAJOR >= 10
+  builder_config_->setMemoryPoolLimit(nvinfer1::MemoryPoolType::kWORKSPACE,
+                                      workspaceSize_);
+#else
   builder_->setMaxBatchSize(max_batch_size_);
   builder_config_->setMaxWorkspaceSize(workspaceSize_);
+#endif
 
   if (int8_mode) {
     builder_config_->setFlag(nvinfer1::BuilderFlag::kINT8);
@@ -913,6 +997,23 @@ bool RTNet::Init(const std::map<std::string, std::vector<int>> &shapes) {
   nvinfer1::ICudaEngine *engine = nullptr;
   auto trt_cache_path = model_root_ + "/TRTengine.cache";
   if (!LoadCache(trt_cache_path)) {
+#if NV_TENSORRT_MAJOR >= 10
+    nvinfer1::IHostMemory *serialized_model =
+        builder_->buildSerializedNetwork(*network_, *builder_config_);
+    {
+      std::ofstream f(trt_cache_path, std::ios::binary);
+      f.write(reinterpret_cast<char *>(serialized_model->data()),
+              serialized_model->size());
+      AERROR << "Saving serialized model file to " << trt_cache_path;
+    }
+    initLibNvInferPlugins(&rt_gLogger, "");
+    nvinfer1::IRuntime *rt_runtime = nvinfer1::createInferRuntime(rt_gLogger);
+    engine = rt_runtime->deserializeCudaEngine(
+        static_cast<const void *>(serialized_model->data()),
+        serialized_model->size());
+    delete rt_runtime;
+    delete serialized_model;
+#else
     engine = builder_->buildEngineWithConfig(*network_, *builder_config_);
 
     if (engine->serialize()) {
@@ -924,6 +1025,7 @@ bool RTNet::Init(const std::map<std::string, std::vector<int>> &shapes) {
       serialized_model->destroy();
       AERROR << "Saving serialized model file to " << trt_cache_path;
     }
+#endif
   } else {
     AINFO << "Loading TensorRT engine from serialized model file...";
     std::ifstream planFile(trt_cache_path);
@@ -940,9 +1042,18 @@ bool RTNet::Init(const std::map<std::string, std::vector<int>> &shapes) {
     std::string plan = planBuffer.str();
     nvinfer1::IRuntime *runtime = nvinfer1::createInferRuntime(rt_gLogger);
 
+#if NV_TENSORRT_MAJOR >= 10
+    engine = runtime->deserializeCudaEngine(
+        static_cast<const void *>(plan.data()), plan.size());
+#else
     engine = runtime->deserializeCudaEngine(
         static_cast<const void *>(plan.data()), plan.size(), nullptr);
+#endif
+#if NV_TENSORRT_MAJOR >= 10
+    delete runtime;
+#else
     runtime->destroy();
+#endif
   }
 #endif
 #endif
@@ -1033,17 +1144,34 @@ RTNet::~RTNet() {
   }
   if (gpu_id_ >= 0) {
     BASE_GPU_CHECK(cudaStreamDestroy(stream_));
+#if NV_TENSORRT_MAJOR >= 10
+    delete network_;
+    delete builder_config_;
+    delete context_;
+#else
     network_->destroy();
 #ifdef NV_TENSORRT_MAJOR
-#if NV_TENSORRT_MAJOR != 8
+#if NV_TENSORRT_MAJOR < 8
     builder_config_->destroy();
 #endif
 #endif
     context_->destroy();
+#endif
     for (auto buf : buffers_) {
       cudaFree(buf);
     }
   }
+}
+
+static int io_tensor_index_of(const nvinfer1::ICudaEngine &engine,
+                              const char *tensor_name) {
+  int nb = engine.getNbIOTensors();
+  for (int i = 0; i < nb; ++i) {
+    if (std::strcmp(engine.getIOTensorName(i), tensor_name) == 0) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 void RTNet::Infer() {
@@ -1067,7 +1195,24 @@ void RTNet::Infer() {
       blob->gpu_data();
     }
   }
+#if NV_TENSORRT_MAJOR >= 10
+  {
+    nvinfer1::ICudaEngine const &engine = context_->getEngine();
+    for (auto name : input_names_) {
+      const char *tensor_name = tensor_modify_map_[name].c_str();
+      context_->setTensorAddress(
+          tensor_name, buffers_[io_tensor_index_of(engine, tensor_name)]);
+    }
+    for (auto name : output_names_) {
+      const char *tensor_name = tensor_modify_map_[name].c_str();
+      context_->setTensorAddress(
+          tensor_name, buffers_[io_tensor_index_of(engine, tensor_name)]);
+    }
+    context_->enqueueV3(stream_);
+  }
+#else
   context_->enqueue(max_batch_size_, &buffers_[0], stream_, nullptr);
+#endif
   BASE_GPU_CHECK(cudaStreamSynchronize(stream_));
 
   for (auto name : output_names_) {
