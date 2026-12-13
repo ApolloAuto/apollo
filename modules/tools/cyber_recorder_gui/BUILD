@@ -72,4 +72,3 @@ apollo_qt_library(
 # are extracted to their own cc_libraries. See the TODO above.
 # cpplint()
 apollo_package(enable_source=False)
-apollo_package()
