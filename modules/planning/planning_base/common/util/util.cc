@@ -283,7 +283,7 @@ bool left_arc_bound_with_heading_with_reverse_kappa(double delta_x, double r,
   }
   if (delta_x < -r * std::sin(heading)) {
     *result = r * std::cos(heading) -
-              std::sqrt(r * r - std::pow(delta_x - r * std::sin(heading), 2));
+              std::sqrt(r * r - std::pow(delta_x + r * std::sin(heading), 2));
   } else {
     *result = std::sqrt(r * r - std::pow(delta_x + r * std::sin(heading), 2)) -
               r * (2 - std::cos(heading));
@@ -299,7 +299,7 @@ bool right_arc_bound_with_heading_with_reverse_kappa(double delta_x, double r,
   // init_heading the circle can be written as (x+Rsin)^2 + (y-Rcos)^2 = R^2 the
   // upper side of the circel = (Rcos - sqrt(R^2 - (x+Rsin)^2) )is what we need
   if (heading < 0 || kappa > 0 ||
-      delta_x > r * (1.0 - std::sin(heading)) - 1e-6) {
+      delta_x > r * (1.0 + std::sin(heading)) - 1e-6) {
     *result = std::numeric_limits<double>::max();
     return false;
   }
