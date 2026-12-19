@@ -17,6 +17,8 @@
 ###############################################################################
 
 
+from math import cos, sin
+
 from modules.tools.prediction.data_pipelines.common.vector2d import Vector2
 from modules.tools.prediction.data_pipelines.common.rotation2d import rotate_fast
 from modules.tools.prediction.data_pipelines.common.util import segment_overlap
