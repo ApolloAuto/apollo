@@ -51,7 +51,7 @@ def dump_bag(in_dir, out_file):
             for msg in reader.read_messages():
                 if msg.topic == kRawDataTopic:
                     gnss.ParseFromString(msg.message)
-                    f.write(str(gnss))
+                    fp.write(str(gnss))
 
 
 if __name__ == '__main__':
