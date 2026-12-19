@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_test")
 load("//tools/proto:proto.bzl", "apollo_py_library")
 load("//tools:apollo_package.bzl", "apollo_package")
 
@@ -44,6 +45,15 @@ apollo_py_library(
 apollo_py_library(
     name = "file_utils",
     srcs = ["file_utils.py"],
+)
+
+py_test(
+    name = "message_manager_test",
+    timeout = "short",
+    srcs = ["message_manager_test.py"],
+    deps = [
+        ":message_manager",
+    ],
 )
 
 apollo_package()
