@@ -76,6 +76,18 @@ class TestTime(unittest.TestCase):
         print(type(td6))
         self.assertTrue(isinstance(td6, cyber_time.Duration))
 
+    def test_sleep_until(self):
+        ct = cyber_time.Time(123)
+        # A target in the past should return right away instead of
+        # raising NameError on the undefined name time.
+        ct.sleep_until(cyber_time.Time(0))
+        self.assertIs(ct.sleep_until(0), NotImplemented)
+
+    def test_sub_unsupported_type(self):
+        ct = cyber_time.Time(123)
+        with self.assertRaises(TypeError):
+            ct - 1
+
     def test_rate(self):
         rt1 = cyber_time.Rate(111)
         self.assertEqual(0, rt1.get_cycle_time().to_nsec())
