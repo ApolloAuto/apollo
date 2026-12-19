@@ -16,6 +16,8 @@
 # limitations under the License.
 ###############################################################################
 
+from google.protobuf import text_format
+
 from modules.common_msgs.audio_msgs import audio_event_pb2
 from modules.common_msgs.localization_msgs import localization_pb2
 from modules.common_msgs.perception_msgs import perception_obstacle_pb2
@@ -40,7 +42,7 @@ class MessageType:
         self.msg_type = msg_type
 
     def instance(self):
-        return self.__msg_type()
+        return self.msg_type()
 
     def parse_file(self, filename):
         value = self.instance()
