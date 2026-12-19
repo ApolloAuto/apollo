@@ -167,7 +167,7 @@ class Time(object):
         """
         sleep until time.
         """
-        if isinstance(time, Time):
+        if isinstance(cyber_time, Time):
             return _CYBER_TIME.PyTime_sleep_until(self.time,
                                                   cyber_time.to_nsec())
         return NotImplemented
@@ -175,9 +175,9 @@ class Time(object):
     def __sub__(self, other):
         if isinstance(other, Time):
             return Duration(self.to_nsec() - other.to_nsec())
-        else:
-            isinstance(other, Duration)
+        elif isinstance(other, Duration):
             return Time(self.to_nsec() - other.to_nsec())
+        return NotImplemented
 
     def __add__(self, other):
         return Time(self.to_nsec() + other.to_nsec())
