@@ -337,7 +337,7 @@ def gen_control_value_func_impl(classname, var, protocol):
     if var["len"] > 32:
         print("This generator not support big than four bytes var." +
               "protocol classname: %s, var_name:%s " % (
-                  class_name, var["name"]))
+                  classname, var["name"]))
         return impl
 
     fmt = """
