@@ -65,10 +65,13 @@ def extract_record(in_record, output):
 
 
 def main(args):
-    out = open(args.output, 'w') if args.output or sys.stdout
-    for record_file in args.in_record:
-        extract_record(record_file, out)
-    out.close()
+    out = open(args.output, 'w') if args.output else sys.stdout
+    try:
+        for record_file in args.in_record:
+            extract_record(record_file, out)
+    finally:
+        if out is not sys.stdout:
+            out.close()
 
 
 if __name__ == '__main__':
