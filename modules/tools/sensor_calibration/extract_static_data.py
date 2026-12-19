@@ -25,6 +25,7 @@ from datetime import datetime
 from shutil import copyfile
 import argparse
 import cv2
+import math
 import os
 import six
 import sys
@@ -133,7 +134,7 @@ def find_synchronized_timestamp_index(query_ts, source_ts, max_threshold=1.0):
                 # the rest ts2 > ts1, no need to loop ts2 anymore
                 break
 
-        if min_j > 0:  # find valid nearest index in ts2
+        if min_j >= 0:  # find valid nearest index in ts2
             start = min_j  # reset start for case i++
             nearest_index_map[i] = min_j
     # for i, j in nearest_index_map.items():
