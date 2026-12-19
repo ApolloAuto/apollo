@@ -16,7 +16,9 @@
 # limitations under the License.
 ###############################################################################
 
+import logging
 import os
+
 import h5py
 import numpy as np
 from random import choice

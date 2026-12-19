@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_test")
 load("//tools/proto:proto.bzl", "apollo_py_library")
 load("//tools:apollo_package.bzl", "apollo_package")
 
@@ -72,6 +73,16 @@ apollo_py_library(
 apollo_py_library(
     name = "vector2d",
     srcs = ["vector2d.py"],
+)
+
+py_test(
+    name = "bounding_rectangle_test",
+    timeout = "short",
+    srcs = ["bounding_rectangle_test.py"],
+    deps = [
+        ":bounding_rectangle",
+        ":trajectory",
+    ],
 )
 
 apollo_package()

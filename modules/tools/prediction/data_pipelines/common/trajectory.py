@@ -123,7 +123,7 @@ class TrajectoryToSample(object, metaclass=abc.ABCMeta):
             for lane_seq in feature.lane.lane_graph.lane_sequence:
                 seq_lane_ids = []
                 for lan_seq in lane_seq.lane_segment:
-                    seq_lane_ids.append(lane_seg.lane_id)
+                    seq_lane_ids.append(lan_seq.lane_id)
                 if feature.lane.lane_feature.lane_id in seq_lane_ids and \
                    lane_id in seq_lane_ids:
                     return True
